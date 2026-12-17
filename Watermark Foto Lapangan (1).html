@@ -1,0 +1,487 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Watermark Foto Lapangan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* Layout: panel isian di kiri, pratinjau foto yang ikut diam (sticky) di kanan; satu kolom di layar sempit. */
+:root{
+  --bg:#f3f4f2; --panel:#ffffff; --fg:#1b2420; --muted:#5e6b64; --line:#d9ded9;
+  --accent:#0f6b4f; --accent-fg:#ffffff; --field:#f7f8f6; --stage:#e4e8e4;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-head:'Space Grotesk','Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121715; --panel:#1b221f; --fg:#e8eeea; --muted:#9aa8a0; --line:#2e3833;
+    --accent:#4cc79a; --accent-fg:#06231a; --field:#151b18; --stage:#0d110f; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121715; --panel:#1b221f; --fg:#e8eeea; --muted:#9aa8a0; --line:#2e3833;
+  --accent:#4cc79a; --accent-fg:#06231a; --field:#151b18; --stage:#0d110f; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.5;
+  padding-block:24px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-family:var(--font-head);font-size:1.6rem;margin:0 0 4px;letter-spacing:-.01em;text-wrap:balance}
+.sub{color:var(--muted);margin:0 0 20px;max-width:62ch}
+.grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.stage{position:sticky;top:12px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.canvas-box{background:var(--stage);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;justify-content:center;min-width:0}
+canvas{max-width:100%;max-height:78vh;width:auto;height:auto;display:block;border-radius:4px}
+h2{font-family:var(--font-head);font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0}
+label{display:flex;flex-direction:column;gap:5px;font-weight:500;font-size:.88rem;min-width:0}
+input[type=text],input[type=number],input[type=datetime-local],textarea,select{
+  font:inherit;color:var(--fg);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%;min-width:0}
+textarea{resize:vertical;min-height:72px}
+input[type=file]{font:inherit;font-size:.85rem;color:var(--muted);min-width:0;max-width:100%}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=color]{width:100%;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--field);padding:2px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{flex-direction:row;align-items:center;gap:8px;font-weight:500}
+.check input{width:18px;height:18px;accent-color:var(--accent)}
+hr{border:0;border-top:1px solid var(--line);margin:0}
+button{font:inherit;font-weight:600;border-radius:6px;border:1px solid var(--accent);padding:9px 14px;cursor:pointer;background:var(--accent);color:var(--accent-fg)}
+button.ghost{background:transparent;color:var(--fg);border-color:var(--line)}
+button:hover{filter:brightness(1.06)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.hint{font-size:.82rem;color:var(--muted);margin:0}
+#outWrap{display:flex;flex-direction:column;gap:8px}
+#out{max-width:100%;height:auto;border-radius:6px;border:1px solid var(--line)}
+@media (max-width:860px){
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .stage{position:static;order:-1}
+  canvas{max-height:70vh}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <h1>Watermark Foto Lapangan</h1>
+  <p class="sub">Unggah foto, isi keterangan di panel kiri, dan lihat hasilnya langsung. Semua teks bisa diubah kapan saja. Foto tidak dikirim ke mana pun, semuanya diproses di browser Anda.</p>
+
+  <div class="grid">
+    <div class="panel" id="controls">
+      <h2>Foto</h2>
+      <label>Foto utama
+        <input type="file" id="photo" accept="image/*">
+      </label>
+      <label>Gambar peta kecil (opsional, misalnya tangkapan layar peta)
+        <input type="file" id="mapimg" accept="image/*">
+      </label>
+      <div class="btns"><button type="button" class="ghost" id="clearMap">Hapus peta</button></div>
+
+      <hr>
+      <h2>Keterangan</h2>
+      <div class="row2">
+        <label>Label lencana
+          <input type="text" id="badge" value="Visit">
+        </label>
+        <label>Tanggal dan jam
+          <input type="datetime-local" id="dt" value="2026-09-07T15:53">
+        </label>
+      </div>
+      <label>Alamat
+        <textarea id="addr">Jl. Raya Pabuaran, Pabuaran, Kec. Pabuaran, Kabupaten Subang, Jawa Barat 41262</textarea>
+      </label>
+      <label>Koordinat (lintang, bujur)
+        <input type="text" id="coord" value="6.408798°S, 107.586938°E">
+      </label>
+      <p class="hint" id="geomsg" role="status" hidden></p>
+      <label>Catatan
+        <input type="text" id="note" value="Kunjungan Harian">
+      </label>
+      <label>Teks kaki (di paling bawah)
+        <input type="text" id="foot" value="">
+      </label>
+      <div class="row2">
+        <label>Judul pojok kanan atas
+          <input type="text" id="tr" value="">
+        </label>
+        <label>Subjudul pojok kanan atas
+          <input type="text" id="tr2" value="">
+        </label>
+      </div>
+      <div class="row2">
+        <label>Judul pojok kiri atas
+          <input type="text" id="tl" value="">
+        </label>
+        <label>Subjudul pojok kiri atas
+          <input type="text" id="tl2" value="">
+        </label>
+      </div>
+
+      <hr>
+      <h2>Tampilan</h2>
+      <label>Orientasi hasil
+        <select id="orient">
+          <option value="auto">Ikuti foto</option>
+          <option value="p">Potret (3:4)</option>
+          <option value="l">Lanskap (4:3)</option>
+        </select>
+      </label>
+      <p class="hint">Jika dipilih Potret atau Lanskap, foto dipotong dari tengah mengikuti rasio itu.</p>
+      <label class="check"><input type="checkbox" id="showMap" checked> Tampilkan kotak peta di kiri atas</label>
+      <label class="check"><input type="checkbox" id="showBadge" checked> Tampilkan lencana jam</label>
+      <label>Ukuran teks
+        <input type="range" id="scale" min="0.6" max="1.6" step="0.05" value="1">
+      </label>
+      <label>Lebar teks alamat (makin kecil, makin banyak baris)
+        <input type="range" id="aw" min="30" max="100" step="5" value="55">
+      </label>
+      <div class="row2">
+        <label>Warna garis aksen
+          <input type="color" id="accentc" value="#f2b632">
+        </label>
+        <label>Warna lencana
+          <input type="color" id="badgec" value="#f2b632">
+        </label>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="canvas-box"><canvas id="cv"></canvas></div>
+      <div class="btns">
+        <button type="button" id="dl" hidden>Unduh gambar (JPG)</button>
+        <button type="button" class="ghost" id="make">Tampilkan gambar untuk disimpan manual</button>
+      </div>
+      <p class="hint" id="dlmsg" role="status" hidden></p>
+      <div id="outWrap" hidden>
+        <p class="hint">Di komputer: klik kanan gambar, pilih "Save image as". Di HP: tekan lama gambar, lalu pilih simpan.</p>
+        <img id="out" alt="Hasil foto dengan watermark">
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var $ = function(id){return document.getElementById(id)};
+  var cv = $('cv'), ctx = cv.getContext('2d');
+  var photo = null, mapPic = null;
+  var ids = ['badge','dt','addr','coord','note','foot','tr','scale','accentc','badgec','orient','tl','tl2','tr2','aw'];
+
+  // simpan isian terakhir (hanya kemudahan, aman jika storage tidak tersedia)
+  try{
+    var saved = JSON.parse(localStorage.getItem('wm-fields')||'{}');
+    ids.forEach(function(k){ if(saved[k]!==undefined) $(k).value = saved[k]; });
+    if(saved.showBadge!==undefined) $('showBadge').checked = saved.showBadge;
+    if(saved.showMap!==undefined) $('showMap').checked = saved.showMap;
+  }catch(e){}
+  function persist(){
+    try{
+      var o = {}; ids.forEach(function(k){o[k]=$(k).value});
+      o.showBadge = $('showBadge').checked;
+      o.showMap = $('showMap').checked;
+      localStorage.setItem('wm-fields', JSON.stringify(o));
+    }catch(e){}
+  }
+
+  function loadImg(file, cb){
+    var url = URL.createObjectURL(file), im = new Image();
+    im.onload = function(){ cb(im); };
+    im.onerror = function(){ cb(null); };
+    im.src = url;
+  }
+  $('photo').addEventListener('change', function(e){
+    var f = e.target.files[0]; if(!f) return;
+    loadImg(f, function(im){ photo = im; draw(); });
+  });
+  $('mapimg').addEventListener('change', function(e){
+    var f = e.target.files[0]; if(!f) return;
+    loadImg(f, function(im){ mapPic = im; draw(); });
+  });
+  $('clearMap').addEventListener('click', function(){ mapPic = null; $('mapimg').value=''; draw(); });
+
+  function rr(x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+  }
+  function wrap(text, maxW){
+    var words = String(text).split(/\s+/).filter(Boolean), lines = [], cur = '';
+    words.forEach(function(w){
+      var t = cur ? cur+' '+w : w;
+      if(ctx.measureText(t).width > maxW && cur){ lines.push(cur); cur = w; } else cur = t;
+    });
+    if(cur) lines.push(cur);
+    return lines;
+  }
+  function fmtCoord(){
+    return $('coord').value.trim();
+  }
+  function parseDT(){
+    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec($('dt').value);
+    if(!m) return null;
+    return new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5]);
+  }
+
+  function draw(forExport){
+    var W, H, orient = $('orient').value, sx = 0, sy = 0, sw, sh;
+    if(photo){
+      sw = photo.naturalWidth; sh = photo.naturalHeight;
+      var ar = orient==='p' ? 3/4 : orient==='l' ? 4/3 : sw/sh;
+      if(sw/sh > ar){ var nw2 = sh*ar; sx = (sw-nw2)/2; sw = nw2; }
+      else if(sw/sh < ar){ var nh2 = sw/ar; sy = (sh-nh2)/2; sh = nh2; }
+      var s0 = Math.min(1, 3200/Math.max(sw, sh));
+      W = Math.round(sw*s0); H = Math.round(sh*s0);
+    } else if(orient==='l'){ W = 1600; H = 1200; } else { W = 1200; H = 1600; }
+    cv.width = W; cv.height = H;
+    var land = W > H;
+
+    if(photo){
+      ctx.drawImage(photo, sx, sy, sw, sh, 0, 0, W, H);
+    } else {
+      var g = ctx.createLinearGradient(0,0,W,H);
+      g.addColorStop(0,'#6f7c74'); g.addColorStop(1,'#3d4640');
+      ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+      ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '600 '+Math.round(W*0.035)+'px Arial, sans-serif';
+      ctx.fillText('Unggah foto untuk memulai', W/2, H*0.38);
+      ctx.font = Math.round(W*0.026)+'px Arial, sans-serif';
+      ctx.fillText('Contoh tampilan watermark di bawah', W/2, H*0.38+W*0.05);
+    }
+
+    var u = Math.min(W,H)/1200 * parseFloat($('scale').value);
+    var m = 32*u, FONT = 'Arial, "Helvetica Neue", sans-serif';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    var accent = $('accentc').value, badgeC = $('badgec').value;
+
+    function shadowOn(){ ctx.shadowColor='rgba(0,0,0,.65)'; ctx.shadowBlur=5*u; ctx.shadowOffsetX=0; ctx.shadowOffsetY=1*u; }
+    function shadowOff(){ ctx.shadowColor='transparent'; ctx.shadowBlur=0; ctx.shadowOffsetY=0; }
+
+    // teks bebas kiri atas (judul dan subjudul), peta turun di bawahnya
+    var tl = $('tl').value.trim(), tl2 = $('tl2').value.trim(), mapY = m;
+    if(tl || tl2){
+      ctx.textAlign = 'left'; shadowOn(); ctx.fillStyle = '#fff';
+      var ty = m;
+      if(tl){ ctx.font = '700 '+(58*u)+'px '+FONT; ctx.fillText(tl, m, ty+50*u); ty += 62*u; }
+      if(tl2){ ctx.font = '400 '+(34*u)+'px '+FONT; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillText(tl2, m, ty+30*u); ty += 44*u; }
+      shadowOff(); mapY = ty + 14*u;
+    }
+
+    // peta kecil, kiri atas
+    if($('showMap').checked && mapPic){
+      var ms = 340*u, mx = m, my = mapY;
+      ctx.save();
+      shadowOn(); ctx.fillStyle='#fff'; rr(mx-5*u,my-5*u,ms+10*u,ms+10*u,18*u); ctx.fill(); shadowOff();
+      rr(mx,my,ms,ms,14*u); ctx.clip();
+      var sc = Math.max(ms/mapPic.naturalWidth, ms/mapPic.naturalHeight);
+      var dw = mapPic.naturalWidth*sc, dh = mapPic.naturalHeight*sc;
+      ctx.drawImage(mapPic, mx+(ms-dw)/2, my+(ms-dh)/2, dw, dh);
+      ctx.restore();
+    } else if($('showMap').checked && !forExport){
+      // penanda tempat peta, hanya tampil di pratinjau dan tidak ikut tersimpan
+      var ps = 340*u;
+      ctx.save();
+      ctx.setLineDash([10*u, 8*u]); ctx.lineWidth = 3*u; ctx.strokeStyle = 'rgba(255,255,255,.85)';
+      ctx.fillStyle = 'rgba(255,255,255,.18)'; rr(m, mapY, ps, ps, 14*u); ctx.fill(); ctx.stroke();
+      ctx.setLineDash([]); ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+      ctx.font = '600 '+(30*u)+'px Arial, sans-serif';
+      ctx.fillText('Kotak peta', m+ps/2, mapY+ps/2-6*u);
+      ctx.font = (24*u)+'px Arial, sans-serif';
+      ctx.fillText('unggah gambar peta', m+ps/2, mapY+ps/2+30*u);
+      ctx.restore();
+    }
+
+    // teks kanan atas
+    var tr = $('tr').value.trim(), tr2 = $('tr2').value.trim();
+    if(tr || tr2){
+      var HFONT = '"Trebuchet MS", "Segoe UI", Arial, sans-serif', rx = W - m, ry = m;
+      ctx.textAlign = 'right'; shadowOn();
+      if(tr){
+        ctx.font = '700 '+(64*u)+'px '+HFONT;
+        var tw2 = Math.min(ctx.measureText(tr).width, W*0.6);
+        var gr = ctx.createLinearGradient(rx-tw2, 0, rx, 0);
+        gr.addColorStop(0, accent); gr.addColorStop(1, '#ffffff');
+        ctx.fillStyle = gr;
+        ctx.fillText(tr, rx, ry+54*u, W*0.6);
+        ry += 62*u;
+      }
+      if(tr2){
+        ctx.font = '400 '+(34*u)+'px '+HFONT;
+        ctx.fillStyle = 'rgba(255,255,255,.88)';
+        ctx.fillText(tr2, rx, ry+32*u, W*0.6);
+      }
+      shadowOff(); ctx.textAlign = 'left';
+    }
+
+    // blok bawah, disusun dari bawah ke atas
+    var y = H - m;
+    var foot = $('foot').value.trim();
+    if(foot){
+      ctx.font = '400 '+(30*u)+'px '+FONT; ctx.fillStyle='rgba(255,255,255,.92)'; shadowOn();
+      ctx.fillText(foot, m, y); shadowOff();
+      y -= 30*u + 18*u;
+    }
+    var note = $('note').value.trim();
+    if(note){
+      ctx.font = '400 '+(42*u)+'px '+FONT;
+      var nw = Math.min(ctx.measureText(note).width + 44*u, W-2*m), nh = 78*u;
+      ctx.fillStyle = 'rgba(30,30,30,.55)'; rr(m, y-nh, nw, nh, 12*u); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.fillText(note, m+22*u, y-nh/2+15*u);
+      y -= nh + 22*u;
+    }
+
+    // blok teks: tanggal, alamat, koordinat
+    var textX = m + 26*u, maxW = Math.min(W - textX - m, W * parseFloat($('aw').value) / 100);
+    var coord = fmtCoord(), addr = $('addr').value.trim();
+    var d = parseDT();
+    var dateStr = d ? d.toLocaleDateString('id-ID',{weekday:'long',day:'2-digit',month:'long',year:'numeric'}) : '';
+    var lh = 56*u;
+    ctx.font = '400 '+(42*u)+'px '+FONT;
+    var addrLines = addr ? wrap(addr, maxW) : [];
+    var nLines = (coord?1:0) + addrLines.length + (dateStr?1:0);
+    var blockH = nLines*lh;
+    if(nLines){
+      var top = y - blockH;
+      ctx.fillStyle = accent; ctx.fillRect(m, top+8*u, 7*u, blockH-6*u);
+      shadowOn(); ctx.fillStyle = '#fff';
+      var by = top + lh - 14*u;
+      if(dateStr){ ctx.font = '700 '+(46*u)+'px '+FONT; ctx.fillText(dateStr, textX, by); by += lh; }
+      ctx.font = '400 '+(42*u)+'px '+FONT;
+      addrLines.forEach(function(l){ ctx.fillText(l, textX, by); by += lh; });
+      if(coord){
+        // shading transparan tepat di belakang teks koordinat
+        shadowOff();
+        var tw0 = ctx.measureText(coord).width;
+        var cx0 = textX - 14*u, cy0 = by - 42*u, chh = 56*u;
+        var cw = tw0 + 14*u + 14*u + 60*u; // 60u terakhir untuk pudar di ujung kanan
+        var gh = ctx.createLinearGradient(cx0, 0, cx0 + cw, 0);
+        var stopSolid = (14*u + tw0 + 6*u) / cw;
+        gh.addColorStop(0, 'rgba(0,0,0,.45)');
+        gh.addColorStop(Math.min(stopSolid, 0.95), 'rgba(0,0,0,.45)');
+        gh.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = gh;
+        rr(cx0, cy0, cw, chh, 10*u); ctx.fill();
+        shadowOn(); ctx.fillStyle = '#fff';
+        ctx.fillText(coord, textX, by);
+      }
+      shadowOff();
+      y = top - 24*u;
+    }
+
+    // lencana jam
+    if($('showBadge').checked && d){
+      var hh = ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
+      var label = $('badge').value.trim();
+      var bh = 100*u, pad = 14*u;
+      ctx.font = '700 '+(44*u)+'px '+FONT;
+      var lw = label ? ctx.measureText(label).width + 36*u : 0;
+      ctx.font = '700 '+(84*u)+'px '+FONT;
+      var tw = ctx.measureText(hh).width;
+      var bw = pad + lw + (label?16*u:0) + tw + pad;
+      var by2 = y - bh;
+      ctx.save(); shadowOn(); ctx.fillStyle = 'rgba(255,255,255,.95)'; rr(m, by2, bw, bh, 14*u); ctx.fill(); ctx.restore();
+      var cx = m + pad;
+      if(label){
+        ctx.fillStyle = badgeC; rr(cx, by2+pad, lw, bh-2*pad, 8*u); ctx.fill();
+        ctx.fillStyle = '#111'; ctx.font = '700 '+(44*u)+'px '+FONT;
+        ctx.fillText(label, cx+18*u, by2+bh/2+15*u);
+        cx += lw + 16*u;
+      }
+      ctx.fillStyle = '#12213f'; ctx.font = '700 '+(84*u)+'px '+FONT;
+      ctx.fillText(hh, cx, by2+bh/2+29*u);
+    }
+  }
+
+  ids.concat(['showBadge','showMap']).forEach(function(k){
+    var el = $(k);
+    el.addEventListener('input', function(){ persist(); draw(); });
+    el.addEventListener('change', function(){ persist(); draw(); });
+  });
+
+  $('make').addEventListener('click', function(){
+    try{
+      draw(true);
+      $('out').src = cv.toDataURL('image/jpeg', 0.92);
+      draw();
+      $('outWrap').hidden = false;
+      $('out').scrollIntoView({behavior:'smooth', block:'nearest'});
+    }catch(e){
+      draw();
+      $('outWrap').hidden = false;
+    }
+  });
+
+  // unduh langsung lewat kemampuan "downloads" (tombol tersembunyi jika tidak tersedia)
+  var dlApi = null;
+  function say(t){ var el = $('dlmsg'); el.textContent = t; el.hidden = !t; }
+  try{
+    if(window.claude && window.claude.use){
+      window.claude.use('downloads').then(function(d){
+        if(d){ dlApi = d; $('dl').hidden = false; $('make').textContent = 'Tampilkan gambar untuk disimpan manual'; }
+        else { $('make').classList.remove('ghost'); $('make').textContent = 'Buat gambar untuk disimpan'; }
+      }).catch(function(){});
+    }
+  }catch(e){}
+
+  $('dl').addEventListener('click', function(){
+    if(!dlApi) return;
+    say('');
+    draw(true);
+    cv.toBlob(function(blob){
+      draw();
+      if(!blob){ say('Gambar gagal dibuat. Coba lagi.'); return; }
+      var d = parseDT() || new Date();
+      var p = function(n){ return ('0'+n).slice(-2); };
+      var name = 'foto-watermark-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+'.jpg';
+      dlApi.save({filename:name, data:blob}).then(function(){
+        say('Gambar tersimpan sebagai '+name+'.');
+      }).catch(function(err){
+        var c = err && err.code;
+        if(c==='declined') say('Penyimpanan dibatalkan.');
+        else if(c==='host_unavailable') say('Aplikasi ini tidak bisa menyimpan file. Buka halaman di browser, atau pakai tombol simpan manual.');
+        else say('Gambar tidak bisa diunduh di sini. Pakai tombol simpan manual.');
+      });
+    }, 'image/jpeg', 0.92);
+  });
+
+  // isi alamat otomatis dari koordinat (OpenStreetMap Nominatim)
+  function parseCoord(s){
+    var re = /(-?\d+(?:[.,]\d+)?)\s*°?\s*([NSEWUTB])?/gi, m, out = [];
+    while((m = re.exec(s)) && out.length < 2){
+      var v = parseFloat(m[1].replace(',', '.')), h = (m[2]||'').toUpperCase();
+      if(h==='S' || h==='W' || h==='B') v = -Math.abs(v);
+      out.push(v);
+    }
+    if(out.length < 2) return null;
+    var lat = out[0], lng = out[1];
+    if(Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+    return {lat: lat, lng: lng};
+  }
+  function geoSay(t){ var el = $('geomsg'); el.textContent = t; el.hidden = !t; }
+  var geoTimer = null, geoSeq = 0;
+  function lookupAddr(){
+    var c = parseCoord($('coord').value);
+    if(!c){ geoSay(''); return; }
+    var seq = ++geoSeq;
+    geoSay('Mencari alamat…');
+    var url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=id&lat='+c.lat+'&lon='+c.lng;
+    fetch(url).then(function(r){ return r.json(); }).then(function(j){
+      if(seq !== geoSeq) return;
+      if(j && j.display_name){
+        $('addr').value = j.display_name;
+        persist(); draw();
+        geoSay('Alamat terisi otomatis dari koordinat. Masih bisa diedit.');
+      } else geoSay('Alamat tidak ditemukan untuk koordinat ini.');
+    }).catch(function(){
+      if(seq === geoSeq) geoSay('Alamat otomatis tidak bisa diambil di sini. Isi alamat secara manual.');
+    });
+  }
+  $('coord').addEventListener('input', function(){
+    clearTimeout(geoTimer); geoTimer = setTimeout(lookupAddr, 900);
+  });
+
+  draw();
+})();
+</script>
+
+</body></html>
